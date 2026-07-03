@@ -1,0 +1,35 @@
+# Build output
+build/
+bin/
+lib/
+*.exe
+*.lib
+*.dll
+*.pdb
+*.ilk
+*.exp
+*.obj
+
+# IDE
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+.vscode/
+*.vcxproj.filters
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Save data (user-specific)
+save.json
+
+# Claude
+.claude/
+
+# Debug logs
+debug.log
+crash.log

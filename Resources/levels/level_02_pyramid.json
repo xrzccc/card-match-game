@@ -1,0 +1,12 @@
+{
+    "name": "Level 2 - Pyramid (7 rows)",
+    "template": "pyramid",
+    "totalCards": 28,
+    "params": {
+        "rows": 7,
+        "startX": 540,
+        "startY": 1280,
+        "spacingX": 130,
+        "spacingY": 55
+    }
+}

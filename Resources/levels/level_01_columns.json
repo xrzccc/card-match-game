@@ -1,0 +1,9 @@
+{
+    "name": "Level 1 - Three Columns",
+    "template": "columns",
+    "totalCards": 28,
+    "params": {
+        "startY": 1280,
+        "spacingY": 40
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "version": 1,
+    "levels": [
+        {
+            "id": 1,
+            "name": "Three Columns",
+            "file": "levels/level_01_columns.json",
+            "enableUndo": true,
+            "deckCount": 24,
+            "timeLimit": 0,
+            "stars": { "t1": 100, "t2": 200, "t3": 300 }
+        },
+        {
+            "id": 2,
+            "name": "Pyramid",
+            "file": "levels/level_02_pyramid.json",
+            "enableUndo": true,
+            "deckCount": 24,
+            "timeLimit": 0,
+            "stars": { "t1": 200, "t2": 400, "t3": 500 }
+        },
+        {
+            "id": 3,
+            "name": "Two Inverted Pyramids",
+            "file": "levels/level_03_inverted.json",
+            "enableUndo": true,
+            "deckCount": 32,
+            "timeLimit": 0,
+            "stars": { "t1": 150, "t2": 300, "t3": 450 }
+        }
+    ]
+}
