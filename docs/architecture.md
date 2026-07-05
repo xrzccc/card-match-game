@@ -6,22 +6,22 @@
 
 | 区域 | 说明 |
 |------|------|
-| **主牌区 (Board)** | 布局由关卡 JSON 决定（列/金字塔/倒金字塔/自定义）。规则统一：下层压上层，最底部翻开可点击 |
+| **主牌区 (Board)** | 布局由关卡 JSON 决定（4 种模板）。规则统一：下层压上层，最底部翻开可点击 |
 | **底牌 (Current Card)** | 永远 1 张，±1 匹配目标 |
 | **备用牌堆 (Deck)** | 抽牌来源，只出不进；`+ Card` 按钮随机补充到堆底 |
 
 **核心操作：**
 ```
-点击翻开牌 → ±1 匹配底牌 → 成功：匹配牌成新底牌，旧底牌消除，覆盖更新
-点备用堆 → 抽牌换底牌
-点 +Card → 随机牌加入备用堆底部
+点击翻开牌 → ±1 匹配底牌 → 成功：匹配牌成新底牌，旧底牌消除，覆盖更新，+分
+点备用堆 → 抽牌换底牌（断连）
+点 +Card → 随机牌加底（-50分，不断连）
+点 Undo → 回退（恢复分数和combo）
 点 Menu → Level Select / Restart / Cancel
-点 Undo → 回退上一步
 ```
 
 **场景流程：**
 ```
-MainMenu → LevelSelect → GameScene → 通关/卡住 → ResultScene → LevelSelect
+MainMenu → LevelSelect → GameScene → 通关 → ResultScene(评星/解锁)
                                     ↘ Menu → Level Select / Restart
 ```
 
@@ -44,11 +44,11 @@ MainMenu → LevelSelect → GameScene → 通关/卡住 → ResultScene → Lev
 ┌─────────────────────────────────────────────────────────┐
 │                     VIEW 层                              │
 │  MainMenu / LevelSelect / GameScene / ResultScene        │
-│  PileView(BOARD/SINGLE/STACK) / CardSprite(5层Sprite)    │
+│  PileView(BOARD/SINGLE/STACK) / CardSprite(4层Sprite)    │
 ├─────────────────────────────────────────────────────────┤
 │                  CONTROLLER 层                            │
 │  GameController / LevelConfigManager / SaveManager /      │
-│  LevelManager(3模板) / MatchRule(±1) / ActionManager      │
+│  LevelManager(4模板) / MatchRule(±1) / ActionManager      │
 ├─────────────────────────────────────────────────────────┤
 │                    MODEL 层                               │
 │  CardData(position/coveredBy/covers/type) / PileData /    │
@@ -56,21 +56,6 @@ MainMenu → LevelSelect → GameScene → 通关/卡住 → ResultScene → Lev
 │  LayoutConfig / SaveData(version字段)                     │
 │  全部纯 C++，零引擎依赖                                    │
 └─────────────────────────────────────────────────────────┘
-```
-
-### 数据流（点击匹配）
-
-```
-触摸 → CardSprite → PileView → GameScene
-  → GameController::onBoardCardClicked(cardId, pos)
-  → state_.findCard → isClickable() (coveredBy.empty)
-  → MatchRule ±1 验证（Wild 跳过）
-  → MatchCardAction::execute
-      ├── removeCard(cardId)
-      ├── removeCard(oldBottomId)   // 旧底牌消除
-      ├── updateCoverAfterRemove()  // 覆盖清空则翻开
-      └── setBottomCard(matched)
-  → onActionExecuted → onStateChanged → rebuildBoard
 ```
 
 ---
@@ -82,38 +67,24 @@ MainMenu → LevelSelect → GameScene → 通关/卡住 → ResultScene → Lev
 ```
 Resources/levels/
 ├── level_index.json          ← 关卡索引（LevelSelect 读）
-├── level_01_columns.json     ← 3列竖排
-├── level_02_pyramid.json     ← 7层金字塔
-└── level_03_inverted.json    ← 2个倒金字塔
+├── level_01_columns.json     ← 3列竖排（28张）
+├── level_02_pyramid.json     ← 7层金字塔（28张）
+└── level_03_inverted.json    ← 2个上下排列倒金字塔（30张）
 
-保存路径（读写一致）：
+存档路径：
   C:/Users/.../AppData/Local/CardMatchGame/save.json
 ```
 
-### 3.2 关卡索引
+### 3.2 四种布局模板
 
-```json
-{
-    "version": 1,
-    "levels": [
-        { "id":1, "name":"Three Columns",    "file":"levels/level_01_columns.json",
-          "enableUndo":true, "deckCount":24, "timeLimit":0,
-          "stars":{"t1":100,"t2":200,"t3":300} },
-        { "id":2, "name":"Pyramid",           "file":"levels/level_02_pyramid.json", ... },
-        { "id":3, "name":"Two Inverted Pyramids","file":"levels/level_03_inverted.json",... }
-    ]
-}
-```
+| 模板 | 关卡 | 参数 | 覆盖规则 |
+|------|------|------|----------|
+| `columns` | Lv1 | totalCards, startY, spacingY | 下层压上层，每列底部翻开 |
+| `pyramid` | Lv2 | rows, startX/Y, spacingX/Y | 下层压上层，底行翻开 |
+| `inverted_pyramid` | — | rows, startY, spacingY, count | 下层压上层，尖端翻开 |
+| `stacked_inverted` | Lv3 | rows, startY, spacingY | 上下两个倒金字塔，各自覆盖 |
 
-### 3.3 三种布局模板
-
-| 模板 | 参数 | 覆盖规则 |
-|------|------|----------|
-| `columns` | totalCards, startY, spacingY | 下层压上层，每列底部翻开 |
-| `pyramid` | rows, startX/Y, spacingX/Y | 下层压上层，底行翻开 |
-| `inverted_pyramid` | rows, startY, spacingY | 下层压上层，尖端(末行1张)翻开 |
-
-### 3.4 自定义布局
+### 3.3 自定义布局
 
 ```json
 { "cards": [
@@ -122,18 +93,48 @@ Resources/levels/
 ]}
 ```
 
-### 3.5 加新关卡
+### 3.4 加新关卡
 
-只加 JSON，不改 C++：
 ```
-level_N.json → level_index.json 加一条 → 完成
+level_N.json → level_index.json 加一条 → 完成，不改 C++
 ```
 
 ---
 
-## 4. 场景和 UI
+## 4. Command 模式 — 回退系统
 
-### 4.1 场景切换
+```
+CardAction（抽象基类）
+├── MatchCardAction      ← 匹配消除 + 覆盖更新 + 分数恢复
+├── DrawCardAction       ← 抽牌换底牌 + 旧底牌消除
+└── AddToSpareAction     ← 随机加牌（-50分，可回退）
+
+ActionManager
+├── history_: stack<CardAction*>
+├── execute() → 压栈 → onActionExecuted
+└── undo()    → 弹栈 → Action::undo() → onActionUndone
+```
+
+---
+
+## 5. 分数系统
+
+| 操作 | 分数 | combo |
+|------|------|-------|
+| 匹配成功 | +100 × combo | combo++ |
+| 抽牌 | 0 | combo = 0（断连） |
+| +Card | -50 | 不变 |
+| Undo 匹配 | 扣回分数 | 恢复匹配前 combo |
+| Undo +Card | +50 | 不变 |
+| 通关 | 当前分 = 最终分 | — |
+
+评星：通关分数对照关卡配置 `stars.target1/2/3`，取最高星存档。
+
+---
+
+## 6. 场景和 UI
+
+### 6.1 场景切换
 
 ```
 AppDelegate → GameManager::init() → goToMainMenu()
@@ -141,18 +142,19 @@ MainMenuScene:       [ Start Game ] → goToLevelSelect()
 LevelSelectScene:    动态按钮 → goToGame(id)
 GameScene:           右上 [ Menu ] → Level Select / Restart
                      右下 +Card / 备用堆 / Undo
+                     左下 状态栏（Cards/Spare/Score/Combo）
                      通关 → YOU WIN → 点击 → goToResult()
 ResultScene:         评星 + 存档 + Next Level / Level Select
 ```
 
-### 4.2 Menu 弹窗
+### 6.2 Menu 弹窗
 
 GameScene 右上角 `[ Menu ]` → 半透明遮罩 + 3 选项：
-- **Level Select** → 回关卡选择
-- **Restart** → 重启本关
-- **Cancel** / 点外面 → 关闭
+- **Level Select** — 回关卡选择
+- **Restart** — 重启本关
+- **Cancel** / 点外面 — 关闭
 
-### 4.3 卡牌样式
+### 6.3 卡牌样式
 
 ```
 ┌──────────────┐
@@ -167,60 +169,45 @@ GameScene 右上角 `[ Menu ]` → 半透明遮罩 + 3 选项：
 
 ---
 
-## 5. Command 模式 — 回退系统
-
-```
-CardAction（抽象基类）
-├── MatchCardAction      ← 匹配消除 + 覆盖更新 + 回退
-├── DrawCardAction       ← 抽牌换底牌 + 旧底牌消除 + 回退
-└── AddToSpareAction     ← 随机加牌到备用堆底 + 回退
-
-ActionManager
-├── history_: stack<CardAction*>
-├── execute() → 压栈 → onActionExecuted
-└── undo()    → 弹栈 → Action::undo() → onActionUndone
-```
-
----
-
-## 6. 模块职责表
+## 7. 模块职责表
 
 | 层 | 文件 | 职责 |
 |------|------|------|
 | Model | `CardData.h` | id/value/suit/position/coveredBy/covers/type/faceUp |
 | Model | `PileData.h` | 牌堆容器：add/remove/find，变更通知 |
 | Model | `GameState.h` | cards_ map + bottomPile_ + sparePile_ + updateCoverAfterRemove() |
-| Model | `LevelConfig.h` | LevelMeta / LevelGameplay / LevelStars / LayoutConfig |
-| Model | `SaveData.h` | LevelSaveData(id/unlocked/star/bestScore)，version |
-| Ctl | `GameManager.h/.cpp` | 单例，持 ConfigMgr+SaveMgr，场景切换 |
-| Ctl | `LevelConfigManager.h/.cpp` | 只读，loadIndex + getLevel + loadLayout |
-| Ctl | `SaveManager.h/.cpp` | 读写，load/save/unlock/setStar（路径统一） |
-| Ctl | `LevelManager.h/.cpp` | 3 模板生成：pyramid/columns/inverted_pyramid |
-| Ctl | `GameController.h/.cpp` | loadLevel + onClick + onDraw + onAddToSpare + onUndo |
-| Ctl | `MatchRule.h/.cpp` | ±1 匹配（K↔A 循环，Wild 跳过） |
-| Ctl | `ActionManager.h/.cpp` | 回退栈 + undoMultiple |
-| Ctl | `MatchCardAction` | 匹配消除 + 覆盖更新 |
+| Model | `LevelConfig.h` | LevelMeta / LevelGameplay / LevelStars / LayoutConfig / CardConfig |
+| Model | `SaveData.h` | LevelSaveData(id/unlocked/star/bestScore/version) |
+| Ctl | `GameManager` | 单例，持 ConfigMgr+SaveMgr，场景切换 |
+| Ctl | `LevelConfigManager` | 只读，loadIndex + getLevel + loadLayout |
+| Ctl | `SaveManager` | 读写，load/save/unlock/setStar（路径统一） |
+| Ctl | `LevelManager` | 4 模板：pyramid/columns/inverted_pyramid/stacked_inverted |
+| Ctl | `GameController` | loadLevel + onClick + onDraw + onAddToSpare + onUndo + 分数系统 |
+| Ctl | `MatchRule` | ±1 匹配（K↔A 循环，Wild 跳过） |
+| Ctl | `ActionManager` | 回退栈 + undoMultiple |
+| Ctl | `MatchCardAction` | 匹配消除 + 覆盖更新 + 分数回退 |
 | Ctl | `DrawCardAction` | 抽牌换底牌 |
 | Ctl | `AddToSpareAction` | 随机加牌到堆底 |
-| View | `CardSprite.h/.cpp` | 5 层 Sprite 渲染 + 触摸 + MoveTo |
-| View | `PileView.h/.cpp` | BOARD/SINGLE/STACK 三模式 |
-| View | `GameScene.h/.cpp` | 主场景 + Menu弹窗 |
-| View | `MainMenuScene.h/.cpp` | 标题 + Start |
-| View | `LevelSelectScene.h/.cpp` | 动态按钮(config+saveData) |
-| View | `ResultScene.h/.cpp` | 评星/解锁/存档/Next/LevelSelect |
-| App | `AppDelegate.h/.cpp` | 引擎初始化 + 资源路径 + 启动流程 |
+| View | `CardSprite` | 4 层 Sprite 渲染 + 触摸 + MoveTo |
+| View | `PileView` | BOARD/SINGLE/STACK 三模式 |
+| View | `GameScene` | 主场景 + Menu弹窗 + 状态栏 |
+| View | `MainMenuScene` | 标题 + Start |
+| View | `LevelSelectScene` | 动态按钮(config+saveData) |
+| View | `ResultScene` | 评星/解锁/存档/Next/LevelSelect |
+| App | `AppDelegate` | 引擎初始化 + 资源路径 + 启动流程 |
 
 ---
 
-## 7. 关键设计决策
+## 8. 关键设计决策
 
 | 决策 | 说明 |
 |------|------|
-| 数据驱动 | 关卡=JSON，加关不改C++；配置/存档分离 |
+| 数据驱动关卡 | 关卡=JSON，加关不改C++；配置/存档分离 |
 | 覆盖方向 | 下层压上层，最底部翻开（全关卡统一） |
 | 覆盖集中管理 | `updateCoverAfterRemove()` 一处处理 |
 | 旧底牌消除 | 匹配/抽牌后直接消除，回退从Action恢复 |
 | Position在Model | CardData.position，View只读不算 |
 | 存档路径统一 | save/load都用 getWritablePath() |
 | Menu弹窗 | 不用额外场景，GameScene内浮层 |
+| 分数/回退深度耦合 | Action 保存 combo 和分数增减，undo 完整恢复 |
 | Model零引擎依赖 | 可独立测试，换引擎只改View |

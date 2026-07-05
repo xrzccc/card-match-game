@@ -44,8 +44,8 @@ bool AppDelegate::applicationDidFinishLaunching() {
         ResolutionPolicy::FIXED_WIDTH
     );
 
-    // 3. 启用帧率显示（调试用，发布时关闭）
-    director->setDisplayStats(true);
+    // 3. 关闭引擎调试信息
+    director->setDisplayStats(false);
 
     // 4. 设置帧率
     director->setAnimationInterval(1.0f / 60.0f);

@@ -10,4 +10,5 @@ public:
     void applyPyramidTemplate(LayoutConfig& config);
     void applyColumnTemplate(LayoutConfig& config, int numColumns);
     void applyInvertedPyramidTemplate(LayoutConfig& config, int count);
+    void applyStackedInvertedTemplate(LayoutConfig& config);
 };

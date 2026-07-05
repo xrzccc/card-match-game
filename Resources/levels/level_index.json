@@ -21,10 +21,10 @@
         },
         {
             "id": 3,
-            "name": "Two Inverted Pyramids",
+            "name": "Stacked Inverted Pyramids",
             "file": "levels/level_03_inverted.json",
             "enableUndo": true,
-            "deckCount": 32,
+            "deckCount": 22,
             "timeLimit": 0,
             "stars": { "t1": 150, "t2": 300, "t3": 450 }
         }

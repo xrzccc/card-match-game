@@ -119,6 +119,61 @@ void LevelManager::applyInvertedPyramidTemplate(LayoutConfig& config, int count)
     }
 }
 
+void LevelManager::applyStackedInvertedTemplate(LayoutConfig& config) {
+    int rows = config.params.rows;
+    float topY = config.params.startY;
+    float gap = config.params.spacingY;  // 两塔间距
+    float rowSpace = 50.0f;
+    float gapX = 150.0f;
+
+    config.cards.clear();
+    int id = 0;
+
+    // 两个金字塔，上下排列
+    float startY[2];
+    startY[0] = topY;
+    startY[1] = topY - (rows * rowSpace) - gap;
+
+    for (int pyr = 0; pyr < 2; ++pyr) {
+        float sy = startY[pyr];
+        float cx = 540.0f;  // 居中
+
+        struct Slot { int row, col; };
+        std::vector<Slot> slots;
+        for (int row = 0; row < rows; ++row)
+            for (int col = 0; col < rows - row; ++col)
+                slots.push_back({row, col});
+
+        int baseId = id;
+        for (auto& s : slots) {
+            int cardsInRow = rows - s.row;
+            float rowW = (cardsInRow - 1) * gapX;
+            CardConfig c;
+            c.id = id++;
+            c.x = cx - rowW / 2.0f + s.col * gapX;
+            c.y = sy - s.row * rowSpace;
+            c.faceUp = (s.row == rows - 1);
+            config.cards.push_back(c);
+        }
+
+        // 覆盖关系
+        for (size_t i = 0; i < slots.size(); ++i) {
+            auto& me = slots[i];
+            if (me.row == rows - 1) continue;
+            for (size_t j = 0; j < slots.size(); ++j) {
+                auto& o = slots[j];
+                if (o.row != me.row + 1) continue;
+                if (o.col == me.col || o.col == me.col - 1)
+                    config.cards[baseId + i].coveredBy.push_back(config.cards[baseId + j].id);
+            }
+        }
+        for (size_t i = 0; i < slots.size(); ++i)
+            for (int cb : config.cards[baseId + i].coveredBy)
+                config.cards[cb].covers.push_back(config.cards[baseId + i].id);
+    }
+    config.totalCards = id;
+}
+
 std::vector<CardData> LevelManager::generateCards(const LayoutConfig& config) {
     LayoutConfig cfg = config;
 
@@ -126,6 +181,7 @@ std::vector<CardData> LevelManager::generateCards(const LayoutConfig& config) {
         if (cfg.templateName == "pyramid") applyPyramidTemplate(cfg);
         else if (cfg.templateName == "columns") applyColumnTemplate(cfg, 3);
         else if (cfg.templateName == "inverted_pyramid") applyInvertedPyramidTemplate(cfg, 2);
+        else if (cfg.templateName == "stacked_inverted") applyStackedInvertedTemplate(cfg);
     }
 
     // 如果没指定点数，随机生成

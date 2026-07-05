@@ -142,9 +142,10 @@ void GameScene::createUI() {
     };
     _eventDispatcher->addEventListenerWithSceneGraphPriority(drawListener, this);
 
-    lblStatus_ = Label::createWithSystemFont("", "Arial", 24);
-    lblStatus_->setPosition(Vec2(540, 40));
-    lblStatus_->setTextColor(Color4B(180, 180, 160, 255));
+    lblStatus_ = Label::createWithSystemFont("", "Arial", 30);
+    lblStatus_->setAnchorPoint(Vec2(0, 0));
+    lblStatus_->setPosition(Vec2(20, 20));
+    lblStatus_->setTextColor(Color4B(255, 255, 200, 255));
     this->addChild(lblStatus_, 10);
 }
 
@@ -173,7 +174,7 @@ void GameScene::onStateChanged() {
     sparePileView_->rebuildFromData(state.getSparePile());
 
     char buf[128];
-    snprintf(buf, sizeof(buf), "Cards:%zu  Spare:%zu  Score:%d  Combo:x%d",
+    snprintf(buf, sizeof(buf), "Cards: %zu    Spare: %zu    Score: %d    Combo: x%d",
              state.getTotalMainCards(), state.getSparePile().size(),
              controller_.getScore(), controller_.getCombo());
     lblStatus_->setString(buf);
